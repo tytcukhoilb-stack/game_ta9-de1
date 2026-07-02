@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>English Mastery 9 - Ôn Tập Có Giải Thích</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @keyframes pop { 0% { transform: scale(0.9); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+        .animate-pop { animation: pop 0.4s ease-out; }
+        .perspective-1000 { perspective: 1000px; }
+        .card-flip { transition: transform 0.6s; transform-style: preserve-3d; cursor: pointer; }
+        .is-flipped { transform: rotateY(180deg); }
+        .card-face { backface-visibility: hidden; position: absolute; width: 100%; height: 100%; }
+        .card-back { transform: rotateY(180deg); }
+        body { background-color: #f0fdf4; font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div id="game-container" class="w-full max-w-2xl bg-white rounded-3xl shadow-2xl p-6 md:p-8 border-t-8 border-emerald-500">
+        <div class="flex justify-between items-center mb-6">
+            <h1 class="text-xl font-black text-slate-800">🚀 Tiếng Anh 9</h1>
+            <div id="score-badge" class="px-4 py-1 bg-emerald-100 text-emerald-700 rounded-full font-bold">Điểm: 0</div>
+        </div>
+
+        <div id="progress" class="mb-8 h-3 bg-slate-100 rounded-full overflow-hidden">
+            <div id="progress-bar" class="h-full bg-emerald-500 transition-all duration-500" style="width: 0%"></div>
+        </div>
+
+        <div id="question-area" class="min-h-[350px] animate-pop"></div>
+
+        <div id="feedback-ui" class="hidden mt-6 p-6 rounded-2xl border-2">
+            <div id="feedback-content" class="text-center">
+                <div id="feedback-icon" class="text-5xl mb-2"></div>
+                <h3 id="feedback-title" class="text-xl font-black mb-1"></h3>
+                <p id="feedback-desc" class="text-slate-600 font-medium italic"></p>
+                <div id="explanation-box" class="mt-4 p-3 bg-slate-50 rounded-lg text-sm text-slate-500 italic border border-slate-200"></div>
+            </div>
+            <button id="next-btn" class="w-full mt-6 bg-slate-800 text-white py-4 rounded-2xl hover:bg-slate-700 transition font-bold text-lg shadow-lg">Tiếp theo ➡️</button>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            { type: 'multiple', question: '1. If we ______ more, we will protect the environment.', options: ['recycle', 'recycled', 'to recycle', 'recycling'], answer: 'recycle', explanation: 'Câu điều kiện loại 1: If + Hiện tại đơn, S + will + V (nguyên thể).' },
+            { type: 'multiple', question: '2. She suggested ______ to the cinema tonight.', options: ['go', 'to go', 'going', 'went'], answer: 'going', explanation: 'Cấu trúc "suggest + V-ing" dùng để gợi ý làm gì.' },
+            { type: 'multiple', question: '3. English ______ all over the world.', options: ['speaks', 'is spoken', 'spoke', 'is speaking'], answer: 'is spoken', explanation: 'Tiếng Anh là vật, cần dùng bị động: be + V3/ed.' },
+            { type: 'multiple', question: '4. He asked me where I ______ from.', options: ['come', 'came', 'coming', 'to come'], answer: 'came', explanation: 'Trong câu tường thuật (asked), động từ chính cần lùi thì.' },
+            { type: 'multiple', question: '5. This is the house ______ I was born.', options: ['which', 'where', 'when', 'who'], answer: 'where', explanation: 'Dùng "where" để thay thế cho trạng từ chỉ nơi chốn (in the house).' },
+            { type: 'multiple', question: '6. My brother is good ______ English.', options: ['at', 'in', 'on', 'with'], answer: 'at', explanation: 'Cụm từ cố định "to be good at" nghĩa là giỏi cái gì đó.' },
+            { type: 'multiple', question: '7. I wish I ______ a new car.', options: ['have', 'had', 'has', 'having'], answer: 'had', explanation: 'Cấu trúc Wish diễn tả ước muốn trái với thực tại: Wish + S + Ved/V2.' },
+            { type: 'multiple', question: '8. The children are playing ______ in the garden.', options: ['happy', 'happiness', 'happily', 'happier'], answer: 'happily', explanation: 'Cần một trạng từ (happily) để bổ nghĩa cho động từ "playing".' },
+            { type: 'multiple', question: '9. How ______ is it from here to your school?', options: ['long', 'far', 'often', 'many'], answer: 'far', explanation: 'Hỏi về khoảng cách ta dùng "How far".' },
+            { type: 'multiple', question: '10. I have ______ him for 5 years.', options: ['know', 'known', 'knew', 'knowing'], answer: 'known', explanation: 'Thì hiện tại hoàn thành: have/has + V3/ed.' },
+
+            { type: 'truefalse', question: '11. "In order to" has the same meaning as "so as to".', answer: 'True', explanation: 'Cả hai đều dùng để chỉ mục đích, nghĩa là "để làm gì".' },
+            { type: 'truefalse', question: '12. "Despite" is followed by a clause (S+V).', answer: 'False', explanation: 'Despite phải đi với V-ing hoặc danh từ/cụm danh từ.' },
+            { type: 'truefalse', question: '13. The passive voice of "They built this house" is "This house was built".', answer: 'True', explanation: 'Đúng, quá khứ đơn (built) sang bị động là was + V3.' },
+            { type: 'truefalse', question: '14. "Unless" is equivalent to "If ... not".', answer: 'True', explanation: 'Unless = If...not (Nếu không).' },
+            { type: 'truefalse', question: '15. We use "used to" to talk about current habits.', answer: 'False', explanation: 'Used to dùng để nói về thói quen đã từng trong quá khứ.' },
+            { type: 'truefalse', question: '16. "Suggest" is followed by a verb ending in -ing.', answer: 'True', explanation: 'Cấu trúc: suggest + V-ing.' },
+            { type: 'truefalse', question: '17. A relative pronoun "which" is used for people.', answer: 'False', explanation: 'Which dùng cho vật, Who dùng cho người.' },
+            { type: 'truefalse', question: '18. "Must" expresses obligation.', answer: 'True', explanation: 'Must diễn tả nghĩa vụ hoặc sự cần thiết mạnh mẽ.' },
+            { type: 'truefalse', question: '19. "Look after" means to take care of someone.', answer: 'True', explanation: 'Look after = chăm sóc.' },
+            { type: 'truefalse', question: '20. We use "for" with a point in time (e.g., 9:00).', answer: 'False', explanation: 'For dùng cho khoảng thời gian (2 hours), Since dùng cho mốc thời gian (9:00).' },
+
+            { type: 'fill', question: '21. I haven\'t seen her ______ last week.', answer: 'since', explanation: 'Last week là mốc thời gian, dùng Since.' },
+            { type: 'fill', question: '22. If I were you, I ______ visit the Eiffel Tower.', answer: 'would', explanation: 'Câu điều kiện loại 2: If + were, S + would + V.' },
+            { type: 'fill', question: '23. She is looking forward ______ meeting you.', answer: 'to', explanation: 'Cấu trúc: look forward to + V-ing.' },
+            { type: 'fill', question: '24. ______ you please help me with these bags?', answer: 'Could', explanation: 'Could you... là cách yêu cầu lịch sự.' },
+            { type: 'fill', question: '25. This book is ______ interesting than that one.', answer: 'more', explanation: 'So sánh hơn của tính từ dài (interesting) là more + adj.' },
+            { type: 'fill', question: '26. He is a ______ (care) driver.', answer: 'careful', explanation: 'Cần một tính từ bổ nghĩa cho danh từ "driver".' },
+            { type: 'fill', question: '27. Don\'t forget to turn ______ the lights before leaving.', answer: 'off', explanation: 'Turn off = tắt điện.' },
+            { type: 'fill', question: '28. She said she ______ (be) a student.', answer: 'was', explanation: 'Lùi thì: "is" -> "was" trong câu tường thuật.' },
+            { type: 'fill', question: '29. The car ______ (make) in Japan is very expensive.', answer: 'made', explanation: 'Rút gọn mệnh đề quan hệ (bị động): V3/ed.' },
+            { type: 'fill', question: '30. It is ______ (health) to eat too much sugar.', answer: 'unhealthy', explanation: 'Thêm tiền tố "un-" để tạo từ trái nghĩa.' },
+
+            { type: 'flashcard', question: '31. Passive of: "People speak English in many countries."', answer: 'English is spoken in many countries.', explanation: 'Dùng cấu trúc bị động: be + V3.' },
+            { type: 'flashcard', question: '32. Reported speech: "I am happy," she said.', answer: 'She said she was happy.', explanation: 'Lùi thì: am -> was.' },
+            { type: 'flashcard', question: '33. Complete: If it rains, ______.', answer: 'we will stay at home.', explanation: 'Điều kiện loại 1: vế chính dùng will.' },
+            { type: 'flashcard', question: '34. Rewrite: He is too short to play basketball. (So ... that)', answer: 'He is so short that he cannot play basketball.', explanation: 'Cấu trúc: so adj that + S + cannot + V.' },
+            { type: 'flashcard', question: '35. Meaning of "Turn down"?', answer: 'Refuse / Reject.', explanation: 'Turn down = từ chối.' },
+            { type: 'flashcard', question: '36. Rewrite: I haven\'t seen her for a long time.', answer: 'The last time I saw her was a long time ago.', explanation: 'Chuyển từ thì hoàn thành sang quá khứ đơn.' },
+            { type: 'flashcard', question: '37. Use relative clause: The man is my teacher. He is standing there.', answer: 'The man who is standing there is my teacher.', explanation: 'Dùng "who" cho người làm chủ ngữ.' },
+            { type: 'flashcard', question: '38. Wish sentence: I don\'t have a computer.', answer: 'I wish I had a computer.', explanation: 'Ước trái ngược hiện tại dùng quá khứ đơn.' },
+            { type: 'flashcard', question: '39. Passive: They will build a new school next year.', answer: 'A new school will be built next year.', explanation: 'Bị động với "will": will be + V3.' },
+            { type: 'flashcard', question: '40. Meaning of "Give up"?', answer: 'Stop doing something / Quit.', explanation: 'Give up = từ bỏ thói quen.' },
+
+            { type: 'multiple', question: '41. It is raining, ______ I stay at home.', options: ['so', 'because', 'but', 'or'], answer: 'so', explanation: '"So" chỉ kết quả.' },
+            { type: 'multiple', question: '42. She asked if I ______ come to the party.', options: ['will', 'would', 'can', 'do'], answer: 'would', explanation: 'Câu tường thuật, lùi will -> would.' },
+            { type: 'multiple', question: '43. My friend is fond ______ collecting stamps.', options: ['in', 'at', 'of', 'on'], answer: 'of', explanation: 'Cụm từ "be fond of" = thích.' },
+            { type: 'multiple', question: '44. The exam ______ last week.', options: ['took', 'was taken', 'has taken', 'takes'], answer: 'was taken', explanation: 'Sự việc đã xảy ra, bị động quá khứ.' },
+            { type: 'multiple', question: '45. He drives ______ than me.', options: ['careful', 'more carefully', 'carefully', 'more careful'], answer: 'more carefully', explanation: 'So sánh hơn với trạng từ: more + adv.' },
+            { type: 'truefalse', question: '46. "However" is used to show contrast.', answer: 'True', explanation: 'However = Tuy nhiên.' },
+            { type: 'truefalse', question: '47. "Although" is followed by a phrase.', answer: 'False', explanation: 'Although + S + V, Despite + N/Ving.' },
+            { type: 'fill', question: '48. I have been to Hanoi ______ 2010.', answer: 'since', explanation: '2010 là mốc thời gian.' },
+            { type: 'fill', question: '49. We should reuse ______ (use) things.', answer: 'used', explanation: 'Tính từ bổ nghĩa cho "things" (những thứ đã qua sử dụng).' },
+            { type: 'flashcard', question: '50. Rewrite: She is a good singer.', answer: 'She sings well.', explanation: 'Chuyển tính từ (good) sang trạng từ (well) bổ nghĩa cho động từ.' }
+        ];
+
+        let currentIdx = 0;
+        let score = 0;
+        let answered = false;
+
+        const container = document.getElementById('question-area');
+        const feedbackUI = document.getElementById('feedback-ui');
+        const nextBtn = document.getElementById('next-btn');
+        const scoreBadge = document.getElementById('score-badge');
+
+        function renderQuestion() {
+            answered = false;
+            feedbackUI.classList.add('hidden');
+            const q = questions[currentIdx];
+            
+            document.getElementById('progress-bar').style.width = `${((currentIdx) / questions.length) * 100}%`;
+            container.classList.remove('animate-pop');
+            void container.offsetWidth;
+            container.classList.add('animate-pop');
+
+            if (q.type === 'multiple') {
+                container.innerHTML = `
+                    <div class="mb-6"><span class="text-emerald-600 font-bold uppercase tracking-widest text-xs">Câu ${currentIdx + 1}</span></div>
+                    <h2 class="text-2xl font-black text-slate-800 mb-8">${q.question}</h2>
+                    <div class="grid gap-3">
+                        ${q.options.map(opt => `
+                            <button onclick="handleAnswer('${opt}')" class="p-4 rounded-xl border-2 border-slate-100 hover:bg-emerald-50 hover:border-emerald-200 transition text-left font-semibold text-slate-700">${opt}</button>
+                        `).join('')}
+                    </div>
+                `;
+            } else if (q.type === 'truefalse') {
+                container.innerHTML = `
+                    <div class="mb-6"><span class="text-emerald-600 font-bold uppercase tracking-widest text-xs">Câu ${currentIdx + 1}</span></div>
+                    <h2 class="text-2xl font-black text-slate-800 mb-8">${q.question}</h2>
+                    <div class="grid grid-cols-2 gap-4">
+                        <button onclick="handleAnswer('True')" class="p-6 bg-emerald-500 text-white rounded-2xl font-bold hover:bg-emerald-600 text-xl shadow-lg">ĐÚNG</button>
+                        <button onclick="handleAnswer('False')" class="p-6 bg-rose-500 text-white rounded-2xl font-bold hover:bg-rose-600 text-xl shadow-lg">SAI</button>
+                    </div>
+                `;
+            } else if (q.type === 'fill') {
+                container.innerHTML = `
+                    <div class="mb-6"><span class="text-emerald-600 font-bold uppercase tracking-widest text-xs">Điền từ</span></div>
+                    <h2 class="text-2xl font-black text-slate-800 mb-8">${q.question}</h2>
+                    <input type="text" id="fill-input" class="w-full p-4 border-4 border-slate-200 rounded-xl mb-4 focus:border-emerald-400 outline-none text-xl font-bold text-slate-700" placeholder="Nhập đáp án...">
+                    <button onclick="handleAnswer(document.getElementById('fill-input').value)" class="w-full bg-emerald-500 text-white py-4 rounded-xl hover:bg-emerald-600 transition font-bold text-lg shadow-lg">Kiểm tra</button>
+                `;
+            } else if (q.type === 'flashcard') {
+                container.innerHTML = `
+                    <div class="mb-6"><span class="text-emerald-600 font-bold uppercase tracking-widest text-xs">Tự luận</span></div>
+                    <div class="card-flip w-full h-64 perspective-1000 mb-8 cursor-pointer" onclick="this.classList.toggle('is-flipped')">
+                        <div class="card-face bg-slate-800 text-white rounded-2xl flex flex-col items-center justify-center p-8 text-xl text-center shadow-xl">
+                            ${q.question}
+                            <span class="text-xs mt-6 opacity-50 uppercase tracking-widest">Click để lật xem đáp án</span>
+                        </div>
+                        <div class="card-face card-back bg-emerald-500 text-white rounded-2xl flex items-center justify-center p-8 text-2xl text-center shadow-xl font-bold">
+                            ${q.answer}
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <button onclick="handleAnswer('Correct')" class="p-4 bg-emerald-100 text-emerald-800 rounded-xl font-bold hover:bg-emerald-200">Đúng rồi!</button>
+                        <button onclick="handleAnswer('Wrong')" class="p-4 bg-rose-100 text-rose-800 rounded-xl font-bold hover:bg-rose-200">Chưa đúng</button>
+                    </div>
+                `;
+            }
+        }
+
+        function handleAnswer(userVal) {
+            if (answered) return;
+            answered = true;
+            const q = questions[currentIdx];
+            
+            let isCorrect = false;
+            if (q.type === 'flashcard') {
+                isCorrect = userVal === 'Correct';
+            } else {
+                isCorrect = userVal.toLowerCase().trim() === q.answer.toLowerCase().trim();
+            }
+
+            if (isCorrect) {
+                score++;
+                scoreBadge.innerText = `Điểm: ${score}`;
+            }
+
+            feedbackUI.classList.remove('hidden', 'bg-emerald-50', 'bg-rose-50', 'border-emerald-200', 'border-rose-200');
+            feedbackUI.classList.add(isCorrect ? 'bg-emerald-50' : 'bg-rose-50', isCorrect ? 'border-emerald-200' : 'border-rose-200');
+            
+            document.getElementById('feedback-icon').innerText = isCorrect ? '🎉' : '🤔';
+            document.getElementById('feedback-title').innerText = isCorrect ? 'Chính xác!' : 'Đáp án đúng là:';
+            document.getElementById('feedback-title').className = isCorrect ? 'text-2xl font-black text-emerald-700 mb-1' : 'text-2xl font-black text-rose-700 mb-1';
+            
+            if (!isCorrect) {
+                document.getElementById('feedback-desc').innerText = q.answer;
+            } else {
+                document.getElementById('feedback-desc').innerText = "Tuyệt vời!";
+            }
+            document.getElementById('explanation-box').innerText = "Giải thích: " + q.explanation;
+        }
+
+        nextBtn.onclick = () => {
+            currentIdx++;
+            if (currentIdx < questions.length) renderQuestion();
+            else showFinalResult();
+        };
+
+        function showFinalResult() {
+            container.innerHTML = `
+                <div class="text-center py-10 animate-pop">
+                    <div class="text-8xl mb-6">🏆</div>
+                    <h2 class="text-4xl font-black text-slate-800 mb-4">Chúc mừng con!</h2>
+                    <p class="text-lg text-slate-600 mb-8">Con đã hoàn thành trọn bộ 50 câu hỏi ôn tập.</p>
+                    <div class="inline-block p-8 rounded-3xl bg-emerald-50 border-4 border-emerald-100 text-6xl font-black text-emerald-600 mb-8 shadow-inner">
+                        ${score} <span class="text-3xl text-emerald-400">/ ${questions.length}</span>
+                    </div>
+                    <button onclick="location.reload()" class="block w-full bg-slate-800 text-white px-8 py-5 rounded-2xl hover:bg-slate-700 font-black text-lg transition shadow-xl">Chơi lại từ đầu</button>
+                </div>
+            `;
+            feedbackUI.classList.add('hidden');
+        }
+
+        window.onload = renderQuestion;
+    </script>
+</body>
+</html>
